@@ -1,0 +1,123 @@
+<!-- MIT License - Copyright (c) 2026 Brad - See LICENSE file for details -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:SecretVault.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+        x:Class="SecretVault.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="SecretVault"
+        Width="900" Height="600">
+
+    <Window.DataContext>
+        <vm:MainViewModel />
+    </Window.DataContext>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Lock Screen -->
+        <Border Grid.Row="0" Grid.RowSpan="3"
+                Background="#2d2d2d"
+                IsVisible="{Binding IsLocked}"
+                ZIndex="100">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="300" Spacing="15">
+                <TextBlock Text="🔐 SecretVault" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" Foreground="White"/>
+                <TextBlock Text="{Binding StatusMessage}" HorizontalAlignment="Center" Foreground="#aaa"/>
+                <TextBox Watermark="Master Password"
+                         PasswordChar="•"
+                         Text="{Binding Password}"
+                         Classes="password"/>
+                <Button Content="Unlock / Create"
+                        Click="OnUnlockClick"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"/>
+                <TextBlock Text="{Binding VaultPath}" FontSize="10" Foreground="#666" TextWrapping="Wrap" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#3d3d3d" Padding="10" IsVisible="{Binding IsUnlocked}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="SecretVault" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Foreground="White"/>
+                <Button Grid.Column="1" Content="🔒 Lock" Click="OnLockClick"/>
+            </Grid>
+        </Border>
+
+        <!-- Main Content -->
+        <Grid Grid.Row="1" ColumnDefinitions="250,*" IsVisible="{Binding IsUnlocked}">
+
+            <!-- Left: Tree View -->
+            <Border Background="#2a2a2a" Padding="10">
+                <Grid RowDefinitions="*,Auto">
+                    <TreeView ItemsSource="{Binding RootNodes}"
+                              SelectedItem="{Binding SelectedNode}"
+                              Background="Transparent">
+                        <TreeView.ItemTemplate>
+                            <TreeDataTemplate x:DataType="vm:TreeNodeViewModel" ItemsSource="{Binding Children}">
+                                <TextBlock Text="{Binding Name}" Foreground="White"/>
+                            </TreeDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+
+                    <!-- Add Node -->
+                    <StackPanel Grid.Row="1" Spacing="5">
+                        <TextBox Watermark="New folder name" Text="{Binding NewNodeName}"/>
+                        <Button Content="+ Add Folder" Click="OnAddNodeClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Right: Secrets Panel -->
+            <Border Grid.Column="1" Background="#1e1e1e" Padding="15">
+                <Grid RowDefinitions="Auto,*,Auto">
+
+                    <!-- Selected Node Header -->
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,10">
+                        <TextBlock Text="{Binding SelectedNode.FullPath, FallbackValue='Select a folder'}"
+                                   FontSize="16" FontWeight="SemiBold" Foreground="White"
+                                   VerticalAlignment="Center"/>
+                        <Button Content="🗑️ Delete Folder" Click="OnDeleteNodeClick"
+                                IsVisible="{Binding SelectedNode, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                    </StackPanel>
+
+                    <!-- Secrets List -->
+                    <ScrollViewer Grid.Row="1">
+                        <ItemsControl ItemsSource="{Binding SelectedNode.Secrets}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SecretViewModel">
+                                    <Border Background="#2d2d2d" CornerRadius="5" Padding="10" Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Key}" FontWeight="SemiBold" Foreground="#4fc3f7"/>
+                                                <TextBlock Text="{Binding DisplayValue}" Foreground="#aaa" FontFamily="Consolas,Menlo,monospace"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="👁️" Click="OnToggleVisibility" Margin="5,0"/>
+                                            <Button Grid.Column="2" Content="📋" Click="OnCopyClick" Margin="5,0"/>
+                                            <Button Grid.Column="3" Content="🗑️" Click="OnDeleteSecretClick"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- Add Secret -->
+                    <Border Grid.Row="2" Background="#2d2d2d" CornerRadius="5" Padding="10" Margin="0,10,0,0"
+                            IsVisible="{Binding SelectedNode, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto">
+                            <TextBox Grid.Column="0" Watermark="Key" Text="{Binding NewSecretKey}" Margin="0,0,5,0"/>
+                            <TextBox Grid.Column="1" Watermark="Value" Text="{Binding NewSecretValue}" PasswordChar="•" Margin="5,0"/>
+                            <Button Grid.Column="2" Content="+ Add" Click="OnAddSecretClick" Margin="5,0,0,0"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Status Bar -->
+        <Border Grid.Row="2" Background="#252525" Padding="10,5" IsVisible="{Binding IsUnlocked}">
+            <TextBlock Text="{Binding StatusMessage}" Foreground="#888" FontSize="11"/>
+        </Border>
+    </Grid>
+</Window>
